@@ -2555,7 +2555,10 @@ static void media_engine_update_d3d11_frame_surface(ID3D11DeviceContext *context
         DWORD buffer_size;
         if (SUCCEEDED(IMFMediaBuffer_Lock(media_buffer, &buffer, NULL, &buffer_size)))
         {
-            if (buffer_size == surface_desc.Width * surface_desc.Height)
+            /* Decoders align frames to 16 rows (1920x1088 for a 1080p video) and put the
+             * padding at the bottom, so a larger buffer still starts with the picture.
+             * Requiring the exact size left every such frame out: black video. */
+            if (buffer_size >= surface_desc.Width * surface_desc.Height)
             {
                 ID3D11DeviceContext_UpdateSubresource(context, (ID3D11Resource *)engine->video_frame.d3d11.source,
                         0, NULL, buffer, surface_desc.Width, 0);
